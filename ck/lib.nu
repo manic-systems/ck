@@ -77,18 +77,26 @@ export def target [s: record, url: string] {
     {path: ($root | path join ...$repo.parts)}
 }
 
-# jj repos at or below DIR, without descending into repos. Plain git repos are
-# not jj repos and are skipped whole.
-export def find-repos [dir: path] {
-    if ($dir | path join ".jj" | path exists) {
+# Deepest a clone sits below a root.
+# forge, up to four groups, owner, repo.
+const max_depth = 7
+
+# jj repos below DIR, following the forge/[group/...]/owner/repo layout. We
+# must never go deeper than max_depth, and never into a repo, jj or plain
+# git. Plain git repos are not jj repos and are skipped whole.
+export def find-repos [dir: path, depth: int = 0] {
+    if $depth >= 3 and ($dir | path join ".jj" | path exists) {
         return [$dir]
+    }
+    if $depth >= $max_depth or ($dir | path join ".git" | path exists) {
+        return []
     }
 
     if ($dir | path join ".git" | path exists) {
         return []
     }
 
-    ls --all $dir | where type == dir | get name | par-each {|d| find-repos $d } | flatten
+    ls --all $dir | where type == dir | get name | par-each {|d| find-repos $d ($depth + 1) } | flatten
 }
 
 export def clones [s: record] {
