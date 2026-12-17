@@ -23,8 +23,8 @@ export def parse-url [url: string] {
     let parsed = try { $url | url parse } catch { null }
 
     if ($parsed != null) and ($parsed.host | is-not-empty) {
-        let forge = if ($parsed.port | is-empty) { $parsed.host } else { $"($parsed.host):($parsed.port)" }
-        return {forge: ($forge | str lowercase), path: $parsed.path}
+        # The port is transport detail (e.g. SSH on :33), not part of the forge.
+        return {forge: ($parsed.host | str lowercase), path: $parsed.path}
     }
 
     null
